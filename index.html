@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Essência | Foto Quiz Metro INTERATIVO</title>
+    
+    <!-- Fontes e Ícones -->
+    <link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&family=Comfortaa:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- GSAP para Animações de Topo -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        :root {
+            --azul: #4682b4;
+            --azul-claro: #f0f7ff;
+            --amarelo: #fdbd10;
+            --laranja: #fb8500;
+            --branco: #ffffff;
+            --font-titulo: 'Sniglet', cursive;
+            --font-corpo: 'Comfortaa', cursive;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background-color: #000; 
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh; overflow: hidden; font-family: var(--font-corpo);
+        }
+
+        /* PAINEL VERTICAL (Mupi Metro) */
+        #metro-screen {
+            width: 420px;
+            height: 800px;
+            background: var(--branco);
+            border-radius: 40px;
+            position: relative;
+            overflow: hidden;
+            border: 10px solid #1a1a1a;
+            box-shadow: 0 0 100px rgba(70, 130, 180, 0.4);
+        }
+
+        /* FUNDO ANIMADO */
+        #bg-canvas {
+            position: absolute; width: 100%; height: 100%;
+            z-index: 1; pointer-events: none;
+        }
+
+        .screen {
+            position: absolute; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center;
+            padding: 30px; text-align: center; z-index: 10;
+            background: transparent;
+        }
+        .active { display: flex !important; }
+
+        /* HEADER */
+        .brand-header { width: 100%; margin-bottom: 20px; padding-top: 10px; }
+        .brand-header img { width: 200px; mix-blend-mode: multiply; }
+        .brand-signature { 
+            font-family: var(--font-titulo); color: var(--laranja); 
+            font-size: 1.2rem; margin-top: -10px; display: block;
+        }
+
+        /* JOGO */
+        .game-area { width: 100%; }
+        .img-container {
+            width: 100%; height: 230px; border-radius: 30px; 
+            overflow: hidden; border: 6px solid var(--azul);
+            margin-bottom: 20px; box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            background: #eee;
+        }
+        .img-container img { width: 100%; height: 100%; object-fit: cover; }
+
+        h2 { font-family: var(--font-titulo); color: var(--azul); font-size: 1.5rem; margin-bottom: 20px; line-height: 1.2; }
+
+        /* BOTÕES DE RESPOSTA */
+        .opt-btn {
+            background: var(--branco); border: 3px solid var(--azul-claro);
+            padding: 18px; border-radius: 50px; color: var(--azul);
+            font-weight: 800; font-size: 1rem; cursor: pointer; 
+            width: 100%; margin-bottom: 12px;
+            box-shadow: 0 5px 0 var(--azul-claro);
+            transition: all 0.1s;
+        }
+        .opt-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--azul-claro); background: var(--azul); color: white; }
+
+        /* FEEDBACK OVERLAYS */
+        .feedback {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 100; color: white; padding: 40px;
+        }
+        .correct { background: #2ecc71; }
+        .wrong { background: #e74c3c; }
+        .feedback i { font-size: 8rem; margin-bottom: 20px; }
+
+        /* BOTÃO PRINCIPAL */
+        .btn-main {
+            background: var(--amarelo); color: var(--texto);
+            padding: 22px 50px; border-radius: 60px;
+            font-family: var(--font-titulo); font-size: 1.6rem;
+            border: none; cursor: pointer; box-shadow: 0 8px 0 #cda10d;
+            margin-top: auto; margin-bottom: 40px;
+        }
+        .btn-main:active { transform: translateY(4px); box-shadow: 0 4px 0 #cda10d; }
+
+        /* QR CODE */
+        .qr-card {
+            background: white; padding: 20px; border-radius: 25px; 
+            margin: 20px 0; border: 5px dashed var(--azul);
+        }
+        .qr-card img { width: 150px; }
+
+    </style>
+</head>
+<body>
+
+    <div id="metro-screen">
+        <!-- Fundo com Partículas Flutuantes -->
+        <div id="bg-canvas"></div>
+
+        <!-- 1. INÍCIO -->
+        <div id="screen-intro" class="screen active">
+            <div class="brand-header">
+                <img src="logo.png">
+                <span class="brand-signature">Histórias que me contaram</span>
+            </div>
+            <h1 style="font-family: var(--font-titulo); color: var(--azul); font-size: 3.5rem; margin-top: 20px;">FOTO QUIZ</h1>
+            <img src="mascoteessenciajoi.png" id="mascote" style="width: 150px; margin: 30px 0;">
+            <p style="font-weight: 800; color: #555; font-size: 1.2rem;">Ganhe 26% de desconto!</p>
+            <button class="btn-main" onclick="startQuiz()">JOGAR!</button>
+        </div>
+
+        <!-- 2. QUIZ -->
+        <div id="screen-quiz" class="screen">
+            <div class="brand-header">
+                <img src="logo.png">
+                <span class="brand-signature">Histórias que me contaram</span>
+            </div>
+            <div class="game-area">
+                <div class="img-container"><img id="q-img" src=""></div>
+                <h2 id="q-text">Pergunta?</h2>
+                <div id="q-options"></div>
+            </div>
+        </div>
+
+        <!-- 3. FEEDBACK CERTO -->
+        <div id="fb-correct" class="feedback correct">
+            <i class="fas fa-check-circle"></i>
+            <h1 style="font-family: var(--font-titulo); font-size: 3rem;">CERTO!</h1>
+            <button class="btn-main" style="background: white; color: #2ecc71;" onclick="nextQuestion()">CONTINUAR</button>
+        </div>
+
+        <!-- 4. FEEDBACK ERRADO -->
+        <div id="fb-wrong" class="feedback wrong">
+            <i class="fas fa-times"></i>
+            <h1 style="font-family: var(--font-titulo); font-size: 3rem;">UPS...</h1>
+            <button class="btn-main" style="background: white; color: #e74c3c;" onclick="closeFeedback()">TENTAR DE NOVO</button>
+        </div>
+
+        <!-- 5. FINAL -->
+        <div id="screen-final" class="screen">
+            <div class="brand-header">
+                <img src="logo.png">
+                <span class="brand-signature">Histórias que me contaram</span>
+            </div>
+            <h1 style="font-family: var(--font-titulo); color: var(--laranja); font-size: 3rem;">PARABÉNS!</h1>
+            <div class="qr-card">
+                <img src="qr_code.png">
+            </div>
+            <p style="font-weight: 800; font-size: 1.5rem; color: var(--azul);">CÓDIGO: ESSENCIA26</p>
+            <button class="btn-main" onclick="location.reload()">TERMINAR</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- BASE DE DADOS DO QUIZ ---
+        const questions = [
+            {
+                img: "DSCF9363.JPG",
+                q: "O que priorizamos nesta foto?",
+                options: ["O carinho real", "A pose de modelo", "A marca da roupa"],
+                correct: 0
+            },
+            {
+                img: "PHOT9545.JPG",
+                q: "Qual o segredo deste sorriso?",
+                options: ["Foi pedido", "É espontâneo", "É montagem"],
+                correct: 1
+            },
+            {
+                img: "PHOT9372.JPG",
+                q: "Onde realizamos as sessões?",
+                options: ["Só em estúdio", "Onde se sinta feliz", "Em lojas"],
+                correct: 1
+            },
+            {
+                img: "DSCF9315.JPG",
+                q: "Qual o foco no Newborn?",
+                options: ["A pressa", "A segurança e calma", "Muitas luzes"],
+                correct: 1
+            },
+            {
+                img: "PHOT9366.JPG",
+                q: "O que a Essência guarda?",
+                options: ["Apenas arquivos", "Memórias Afetivas", "Só publicidade"],
+                correct: 1
+            }
+        ];
+
+        let currentIdx = 0;
+
+        // --- FUNÇÕES DE NAVEGAÇÃO COM ANIMAÇÃO ---
+        function goToScreen(id) {
+            const current = document.querySelector('.screen.active');
+            const target = document.getElementById(id);
+
+            gsap.to(current, { x: -100, opacity: 0, duration: 0.4, onComplete: () => {
+                current.classList.remove('active');
+                target.classList.add('active');
+                gsap.fromTo(target, { x: 100, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.2)" });
+            }});
+        }
+
+        function startQuiz() {
+            currentIdx = 0;
+            loadQuestion();
+            goToScreen('screen-quiz');
+        }
+
+        function loadQuestion() {
+            const data = questions[currentIdx];
+            const img = document.getElementById('q-img');
+            img.src = data.img;
+            document.getElementById('q-text').innerText = data.q;
+            
+            const container = document.getElementById('q-options');
+            container.innerHTML = "";
+            
+            data.options.forEach((opt, i) => {
+                const btn = document.createElement('div');
+                btn.className = 'opt-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(i);
+                container.appendChild(btn);
+            });
+
+            // Animação da imagem (Ken Burns effect)
+            gsap.fromTo(img, {scale: 1}, {scale: 1.1, duration: 10, ease: "linear"});
+        }
+
+        function checkAnswer(i) {
+            if(i === questions[currentIdx].correct) {
+                const fb = document.getElementById('fb-correct');
+                fb.style.display = 'flex';
+                gsap.fromTo(fb, {scale: 1.5, opacity: 0}, {scale: 1, opacity: 1, duration: 0.4, ease: "back.out(1.7)"});
+            } else {
+                const fb = document.getElementById('fb-wrong');
+                fb.style.display = 'flex';
+                gsap.fromTo(fb, {scale: 1.5, opacity: 0}, {scale: 1, opacity: 1, duration: 0.4, ease: "back.out(1.7)"});
+            }
+        }
+
+        function closeFeedback() {
+            gsap.to("#fb-wrong", {opacity: 0, duration: 0.3, onComplete: () => {
+                document.getElementById('fb-wrong').style.display = 'none';
+            }});
+        }
+
+        function nextQuestion() {
+            document.getElementById('fb-correct').style.display = 'none';
+            currentIdx++;
+            if(currentIdx < questions.length) {
+                loadQuestion();
+            } else {
+                goToScreen('screen-final');
+            }
+        }
+
+        // --- ANIMAÇÕES DE FUNDO (Bolinhas) ---
+        function createDots() {
+            const canvas = document.getElementById('bg-canvas');
+            const colors = ['#4682b4', '#fdbd10', '#fb8500'];
+            for(let i=0; i<15; i++) {
+                const dot = document.createElement('div');
+                dot.style.cssText = `
+                    position: absolute;
+                    width: ${Math.random() * 60 + 20}px;
+                    height: ${Math.random() * 60 + 20}px;
+                    background: ${colors[Math.floor(Math.random()*3)]};
+                    border-radius: 50%;
+                    opacity: 0.2;
+                    top: ${Math.random() * 100}%;
+                    left: ${Math.random() * 100}%;
+                `;
+                canvas.appendChild(dot);
+                
+                gsap.to(dot, {
+                    x: "random(-50, 50)",
+                    y: "random(-50, 50)",
+                    duration: "random(3, 6)",
+                    repeat: -1,
+                    yoyo: true,
+                    ease: "sine.inOut"
+                });
+            }
+        }
+
+        // Animação do Mascote
+        gsap.to("#mascote", { y: -15, repeat: -1, yoyo: true, duration: 2, ease: "sine.inOut" });
+
+        window.onload = createDots;
+    </script>
+</body>
+</html>
